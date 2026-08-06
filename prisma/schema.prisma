@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+}
+
+enum BookingStatus {
+  ACTIVE
+  CANCELED
+}
+
+model Room {
+  id       Int       @id @default(autoincrement())
+  name     String
+  capacity Int
+  photoUrl String
+  features String
+  bookings Booking[]
+}
+
+model Booking {
+  id            Int           @id @default(autoincrement())
+  room          Room          @relation(fields: [roomId], references: [id])
+  roomId        Int
+  userName      String
+  userSecret    String
+  title         String        @default("")
+  startsAt      DateTime
+  endsAt        DateTime
+  bufferMinutes Int
+  blockedEnd    DateTime
+  status        BookingStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+
+  @@index([roomId, startsAt, blockedEnd])
+  @@index([status])
+}
