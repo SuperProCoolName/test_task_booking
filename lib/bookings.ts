@@ -13,6 +13,7 @@ import {
   addMinutes,
   ceilToStep,
   diffMinutes,
+  formatOfficeTime,
   getOfficeDayRangeUtc,
   maxBookingDateISO,
   nowUtc,
@@ -21,6 +22,46 @@ import {
   todayOfficeISO,
 } from "./time";
 import type { CreateBookingInput } from "./validation";
+
+type ConflictType = "NONE" | "OVERLAP" | "BUFFER";
+
+interface ConflictResult {
+  type: ConflictType;
+  conflictingBooking?: {
+    startsAt: Date;
+    endsAt: Date;
+    blockedEnd: Date;
+  };
+}
+
+function detectConflict(
+  existingBookings: Array<{ startsAt: Date; endsAt: Date; blockedEnd: Date }>,
+  newStartsAt: Date,
+  newEndsAt: Date,
+  newBlockedEnd: Date,
+): ConflictResult {
+  for (const booking of existingBookings) {
+    // Прямое пересечение времени (без учета буфера)
+    const hasDirectOverlap =
+      booking.startsAt.getTime() < newEndsAt.getTime() &&
+      booking.endsAt.getTime() > newStartsAt.getTime();
+
+    if (hasDirectOverlap) {
+      return { type: "OVERLAP", conflictingBooking: booking };
+    }
+
+    // Нарушение буфера между встречами
+    const hasBufferConflict =
+      booking.startsAt.getTime() < newBlockedEnd.getTime() &&
+      booking.blockedEnd.getTime() > newStartsAt.getTime();
+
+    if (hasBufferConflict) {
+      return { type: "BUFFER", conflictingBooking: booking };
+    }
+  }
+
+  return { type: "NONE" };
+}
 
 export class BookingError extends Error {
   statusCode: number;
@@ -38,8 +79,8 @@ export function isBookingError(error: unknown): error is BookingError {
 
 export async function getRoomsScheduleForDate(rawDate?: string) {
   const date = safeOfficeDateISO(rawDate);
-
   const { startUtc, endUtc } = getOfficeDayRangeUtc(date);
+  const now = nowUtc();
 
   const rooms = await prisma.room.findMany({
     orderBy: {
@@ -62,10 +103,28 @@ export async function getRoomsScheduleForDate(rawDate?: string) {
     },
   });
 
-  const roomsWithBookings = rooms.map((room) => ({
-    ...room,
-    bookings: bookings.filter((booking) => booking.roomId === room.id),
-  }));
+  const roomsWithBookings = rooms.map((room) => {
+    const roomBookings = bookings
+      .filter((booking) => booking.roomId === room.id)
+      .map((booking) => ({
+        ...booking,
+        isHappeningNow:
+          booking.startsAt.getTime() <= now.getTime() &&
+          booking.blockedEnd.getTime() > now.getTime(),
+      }));
+
+    // комната занята прямо сейчас?
+    const currentBooking = roomBookings.find(
+      (booking) => booking.isHappeningNow,
+    );
+
+    return {
+      ...room,
+      bookings: roomBookings,
+      isBusyNow: Boolean(currentBooking),
+      busyUntil: currentBooking?.blockedEnd ?? null,
+    };
+  });
 
   return {
     date,
@@ -151,26 +210,57 @@ export async function createBooking(
         // не смогли одновременно проверить и вставить пересекающиеся брони.
         await tx.$queryRaw`SELECT id FROM "Room" WHERE id = ${input.roomId} FOR UPDATE`;
 
-        const conflict = await tx.booking.findFirst({
+        const existingBookings = await tx.booking.findMany({
           where: {
             roomId: input.roomId,
             status: "ACTIVE",
-            startsAt: {
-              lt: blockedEnd,
-            },
-            blockedEnd: {
-              gt: startsAt,
-            },
+            startsAt: { lt: blockedEnd },
+            blockedEnd: { gt: startsAt },
           },
           select: {
-            id: true,
+            startsAt: true,
+            endsAt: true,
+            blockedEnd: true,
           },
         });
 
-        if (conflict) {
+        const conflict = detectConflict(
+          existingBookings,
+          startsAt,
+          endsAt,
+          blockedEnd,
+        );
+
+        if (conflict.type === "OVERLAP") {
           throw new BookingError(
             409,
             "Это время уже занято. Выберите другой слот",
+          );
+        }
+
+        if (conflict.type === "BUFFER") {
+          const bufferMinutes = getBufferMinutes();
+
+          // Если конфликт из-за предыдущей брони, показываем, когда буфер закончится
+          if (
+            conflict.conflictingBooking &&
+            conflict.conflictingBooking.blockedEnd.getTime() >
+              startsAt.getTime() &&
+            conflict.conflictingBooking.startsAt.getTime() < startsAt.getTime()
+          ) {
+            const availableFrom = formatOfficeTime(
+              conflict.conflictingBooking.blockedEnd,
+            );
+
+            throw new BookingError(
+              409,
+              `Между встречами должен быть перерыв ${bufferMinutes} минут. Ближайшее доступное время: ${availableFrom}`,
+            );
+          }
+
+          throw new BookingError(
+            409,
+            `Между встречами должен быть перерыв ${bufferMinutes} минут. Выберите другое время`,
           );
         }
 
@@ -296,7 +386,7 @@ export async function findNextSlot(
   const dayStartDt = DateTime.fromJSDate(startUtc);
   const dayEndDt = DateTime.fromJSDate(endUtc);
 
-  let candidate = dayStartDt;
+  let candidate: DateTime = dayStartDt; // : DateTime т.к. warning выдаёт на 399 строке без него
 
   if (date === today) {
     const nowDt = DateTime.fromJSDate(nowUtc()).plus({ minutes: 1 });

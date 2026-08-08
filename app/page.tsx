@@ -56,7 +56,19 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <img className="room-photo" src={room.photoUrl} alt={room.name} />
 
             <div className="room-content">
-              <h2>{room.name}</h2>
+              <div className="room-header">
+                <h2>{room.name}</h2>
+
+                <div className="room-status">
+                  {room.isBusyNow && room.busyUntil ? (
+                    <span className="status-badge status-busy">
+                      Занято до {formatOfficeTime(room.busyUntil)}
+                    </span>
+                  ) : (
+                    <span className="status-badge status-free">Свободно</span>
+                  )}
+                </div>
+              </div>
 
               <div className="quick">
                 <QuickSlotButton
@@ -88,14 +100,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     visitorSecret && booking.userSecret === visitorSecret,
                   );
 
+                  const slotClasses = [
+                    "slot",
+                    isMine ? "mine" : "",
+                    booking.isHappeningNow ? "happening-now" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ");
+
                   return (
-                    <li
-                      key={booking.id}
-                      className={isMine ? "slot mine" : "slot"}
-                    >
+                    <li key={booking.id} className={slotClasses}>
                       <div className="slot-time">
                         {formatOfficeTime(booking.startsAt)}–
                         {formatOfficeTime(booking.endsAt)}
+                        {booking.isHappeningNow ? (
+                          <span className="now-indicator">Сейчас</span>
+                        ) : null}
                       </div>
 
                       <div className="slot-title">
