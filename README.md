@@ -26,7 +26,7 @@ npm install
 docker compose up -d
 
 # 3. Настроить окружение
-cp .env.example .env
+cp env.example .env
 
 # 4. Применить миграции и сиды
 npx prisma migrate dev
