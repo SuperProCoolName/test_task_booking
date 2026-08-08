@@ -14,9 +14,11 @@ export default function QuickSlotButton({
   minutes,
 }: QuickSlotButtonProps) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleClick() {
     setLoading(true);
+    setError("");
 
     try {
       const response = await fetch(
@@ -26,7 +28,7 @@ export default function QuickSlotButton({
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.error || "Не удалось найти свободный слот");
+        setError(data.error || "Не удалось найти свободный слот");
         return;
       }
 
@@ -45,15 +47,18 @@ export default function QuickSlotButton({
         behavior: "smooth",
       });
     } catch {
-      alert("Ошибка сети");
+      setError("Ошибка сети");
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <button type="button" onClick={handleClick} disabled={loading}>
-      {loading ? "..." : `${minutes} мин`}
-    </button>
+    <div className="quick-slot-wrapper">
+      <button type="button" onClick={handleClick} disabled={loading}>
+        {loading ? "..." : `${minutes} мин`}
+      </button>
+      {error ? <span className="quick-slot-error">{error}</span> : null}
+    </div>
   );
 }

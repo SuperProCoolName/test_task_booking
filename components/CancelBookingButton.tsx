@@ -12,13 +12,12 @@ export default function CancelBookingButton({
 }: CancelBookingButtonProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
 
   async function handleCancel() {
-    if (!window.confirm("Отменить бронь?")) {
-      return;
-    }
-
     setLoading(true);
+    setError("");
 
     try {
       const response = await fetch(`/api/bookings/${bookingId}/cancel`, {
@@ -28,26 +27,63 @@ export default function CancelBookingButton({
       const data = await response.json();
 
       if (!response.ok) {
-        alert(data.error || "Не удалось отменить бронь");
+        setError(data.error || "Не удалось отменить бронь");
+        setConfirming(false);
         return;
       }
 
       router.refresh();
     } catch {
-      alert("Ошибка сети");
+      setError("Ошибка сети");
+      setConfirming(false);
     } finally {
       setLoading(false);
     }
   }
 
+  // Режим подтверждения
+  if (confirming) {
+    return (
+      <div className="cancel-confirm">
+        <span className="cancel-confirm-text">Отменить?</span>
+
+        <button
+          type="button"
+          className="danger"
+          onClick={handleCancel}
+          disabled={loading}
+        >
+          {loading ? "..." : "Да"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setConfirming(false);
+            setError("");
+          }}
+          disabled={loading}
+        >
+          Нет
+        </button>
+
+        {error ? <span className="cancel-error">{error}</span> : null}
+      </div>
+    );
+  }
+
+  // Обычный режим
   return (
-    <button
-      type="button"
-      className="danger"
-      onClick={handleCancel}
-      disabled={loading}
-    >
-      {loading ? "Отмена..." : "Отменить"}
-    </button>
+    <div className="cancel-wrapper">
+      <button
+        type="button"
+        className="danger"
+        onClick={() => setConfirming(true)}
+      >
+        Отменить
+      </button>
+
+      {error ? <span className="cancel-error">{error}</span> : null}
+    </div>
   );
 }

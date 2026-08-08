@@ -136,6 +136,40 @@ button:disabled {
   font-weight: 600;
 }
 
+.quick-slot-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quick-slot-error {
+  font-size: 11px;
+  color: #991b1b;
+}
+
+.cancel-wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cancel-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cancel-confirm-text {
+  font-size: 13px;
+  color: #334155;
+}
+
+.cancel-error {
+  font-size: 11px;
+  color: #991b1b;
+}
+
 .schedule {
   list-style: none;
   margin: 10px 0 0;
