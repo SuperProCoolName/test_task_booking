@@ -6,6 +6,7 @@ import {
   BOOKING_HORIZON_DAYS,
   MAX_DURATION_MINUTES,
   MIN_DURATION_MINUTES,
+  MAX_ACTIVE_BOOKINGS_PER_USER,
   SLOT_STEP_MINUTES,
   getBufferMinutes,
 } from "./config";
@@ -261,6 +262,24 @@ export async function createBooking(
           throw new BookingError(
             409,
             `Между встречами должен быть перерыв ${bufferMinutes} минут. Выберите другое время`,
+          );
+        }
+
+        // Проверяем, сколько активных броней уже есть у этого пользователя
+        const activeBookingsCount = await tx.booking.count({
+          where: {
+            userSecret: visitorSecret,
+            status: "ACTIVE",
+            endsAt: {
+              gt: nowUtc(),
+            },
+          },
+        });
+
+        if (activeBookingsCount >= MAX_ACTIVE_BOOKINGS_PER_USER) {
+          throw new BookingError(
+            400,
+            `У вас уже ${activeBookingsCount} активных броней. Максимум: ${MAX_ACTIVE_BOOKINGS_PER_USER}`,
           );
         }
 

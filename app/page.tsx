@@ -50,6 +50,42 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
       </section>
 
+      {/* Собираем все брони пользователя */}
+      {(() => {
+        const myBookings = rooms
+          .flatMap((room) =>
+            room.bookings
+              .filter((booking) => booking.userSecret === visitorSecret)
+              .map((booking) => ({
+                ...booking,
+                roomName: room.name,
+              })),
+          )
+          .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+
+        if (myBookings.length === 0) return null;
+
+        return (
+          <section className="my-bookings">
+            <h2>Мои брони</h2>
+            <ul>
+              {myBookings.map((booking) => (
+                <li key={booking.id} className="my-booking-item">
+                  <div className="my-booking-info">
+                    <strong>{booking.roomName}</strong>
+                    <span>
+                      {formatOfficeTime(booking.startsAt)}–
+                      {formatOfficeTime(booking.endsAt)}
+                    </span>
+                  </div>
+                  <CancelBookingButton bookingId={booking.id} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })()}
+
       <section className="rooms">
         {rooms.map((room) => (
           <article key={room.id} className="room">

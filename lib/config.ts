@@ -16,6 +16,7 @@ export const VISITOR_COOKIE_NAME = "visitorId";
 
 export const MIN_DURATION_MINUTES = 5;
 export const MAX_DURATION_MINUTES = 8 * 60;
+export const MAX_ACTIVE_BOOKINGS_PER_USER = 5;
 export const BOOKING_HORIZON_DAYS = 30;
 export const SLOT_STEP_MINUTES = 5;
 
