@@ -16,9 +16,7 @@ enum BookingStatus {
 model Room {
   id       Int       @id @default(autoincrement())
   name     String
-  capacity Int
   photoUrl String
-  features String
   bookings Booking[]
 }
 

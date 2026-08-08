@@ -219,3 +219,21 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+.date-picker {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.date-picker-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.date-picker-field label {
+  font-size: 14px;
+  color: #475569;
+}

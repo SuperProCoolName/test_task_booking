@@ -1,39 +1,31 @@
-import { PrismaClient } from "@prisma/client/extension";
+import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const roomsCount = await prisma.room.count();
+  await prisma.booking.deleteMany();
+  await prisma.room.deleteMany();
 
-  if (roomsCount > 0) {
-    console.log("Rooms already seeded");
-    return;
-  }
+  console.log("Old data cleared");
 
   await prisma.room.createMany({
     data: [
       {
-        name: "Переговорка «Фокус»",
-        capacity: 4,
-        photoUrl: "/rooms/room1.jpg",
-        features: "ТВ, маркерная доска",
+        name: "Переговорка маленькая",
+        photoUrl: "/rooms/small.jpg",
       },
       {
-        name: "Переговорка «Синергия»",
-        capacity: 8,
-        photoUrl: "/rooms/room2.jpg",
-        features: "ВКС, флипчарт",
+        name: "Переговорка «Коворкинг»",
+        photoUrl: "/rooms/coworking.jpg",
       },
       {
-        name: "Переговорка «Аквариум»",
-        capacity: 12,
-        photoUrl: "/rooms/room3.jpg",
-        features: "Проектор, конференц-связь",
+        name: "Переговорка большая",
+        photoUrl: "/rooms/big.jpg",
       },
     ],
   });
 
-  console.log("Rooms seeded");
+  console.log("Rooms seeded successfully");
 }
 
 main()

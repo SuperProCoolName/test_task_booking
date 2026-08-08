@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import BookingForm from "@/components/BookingForm";
 import CancelBookingButton from "@/components/CancelBookingButton";
+import DatePicker from "@/components/DatePicker";
 import QuickSlotButton from "@/components/QuickSlotButton";
 import { getRoomsScheduleForDate } from "@/lib/bookings";
 import { VISITOR_COOKIE_NAME } from "@/lib/config";
@@ -40,21 +41,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       </header>
 
       <section className="toolbar">
-        <form method="get" action="/" className="date-picker">
-          <div>
-            <label htmlFor="date">Дата</label>
-            <input
-              id="date"
-              type="date"
-              name="date"
-              value={selectedDate}
-              min={minDate}
-              max={maxDate}
-            />
-          </div>
-
-          <button type="submit">Показать</button>
-        </form>
+        <div className="date-picker">
+          <DatePicker
+            selectedDate={selectedDate}
+            minDate={minDate}
+            maxDate={maxDate}
+          />
+        </div>
       </section>
 
       <section className="rooms">
@@ -64,10 +57,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
             <div className="room-content">
               <h2>{room.name}</h2>
-
-              <p className="meta">
-                {room.capacity} мест · {room.features}
-              </p>
 
               <div className="quick">
                 <QuickSlotButton
