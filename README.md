@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Тестовое задание
 
-## Getting Started
+Веб-приложение для бронирования переговорных комнат.
 
-First, run the development server:
+#### Возможности
+
+- Ручное бронирование на конкретное время
+- Быстрое бронирование (15/30/60 мин) — система сама находит ближайший свободный слот
+- Строгий контроль пересечений с настраиваемым буфером между встречами
+- Разные сообщения об ошибках для прямого пересечения и нарушения буфера
+- Индикатор статуса переговорки «сейчас занято / свободно»
+- Отмена своей брони
+- Адаптивный интерфейс
+
+#### Технологии
+
+Next.js (App Router, TypeScript), Prisma, PostgreSQL, Zod, Luxon, Docker
+
+#### Запуск локально
 
 ```bash
+# 1. Установить зависимости
+npm install
+
+# 2. Запустить PostgreSQL
+docker compose up -d
+
+# 3. Настроить окружение
+cp .env.example .env
+
+# 4. Применить миграции и сиды
+npx prisma migrate dev
+npx prisma db seed
+
+# 5. Запустить
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Откройте [http://localhost:3000](http://localhost:3000) для просмотра страницы.
